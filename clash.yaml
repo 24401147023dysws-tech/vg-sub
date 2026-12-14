@@ -1,14 +1,13 @@
-# ===== VPNGate 出口订阅（Clash / Mihomo）=====
-# 更新：2026-12-14 16:20
+# ===== VPNGate 住宅 IP 出口（Clash / Mihomo）=====
+# 桥：RackNerd 198.84.113.27（美国 VPS）
+# 出口：VPNGate 志愿者家宽节点（每国 5 台轮换池，每天 04:00 自动换 IP）
+# 门槛：全部节点 uptime < 10 天
 #
-# 当前状态（诚实标注）：
-#   端口 1081 = 国内云出口，**始终可用**，但出口 IP 随云上隧道状态变化：
-#     · VPNGate 隧道连通时 → 出口是 VPNGate 的住宅 IP（俄/韩/泰/日等）
-#     · 隧道未连通时     → 出口回落为云机房 IP 103.236.84.137（西安）
-#   请用 https://ipinfo.io/ip 自行确认当前出口。
-#
-# 前置：本机 launchd 已常驻 SSH 隧道（com.dsh.vgbridge），无需手动启动。
-#   检查：lsof -nP -iTCP:1081 -sTCP:LISTEN
+# 当前出口（节点名里的城市/运营商即实际归属）：
+#   1081 JP 大阪 SoftBank
+#   1082 KR 首尔 LG Powercomm
+#   1083 RU 纳霍德卡 Rostelecom
+#   1084 TH 曼谷 AIS Fibre
 #
 # 注意：mixed-port 7890 若与本机现有 Clash 冲突，改掉即可
 
@@ -22,11 +21,37 @@ find-process-mode: 'off'
 global-client-fingerprint: chrome
 
 proxies:
-  # 主节点：国内云出口（隧道通 = 住宅 IP；不通 = 云机房 IP）
-  - name: "CN-CLOUD-EXIT"
+  - name: "JP 大阪 SoftBank"
     type: socks5
-    server: 127.0.0.1
+    server: 198.84.113.27
     port: 1081
+    username: "vgproxy"
+    password: "RkyycPS4wgDqCJ"
+    udp: false
+    skip-cert-verify: true
+
+  - name: "KR 首尔 LG Powercomm"
+    type: socks5
+    server: 198.84.113.27
+    port: 1082
+    username: "vgproxy"
+    password: "RkyycPS4wgDqCJ"
+    udp: false
+    skip-cert-verify: true
+
+  - name: "RU 纳霍德卡 Rostelecom"
+    type: socks5
+    server: 198.84.113.27
+    port: 1083
+    username: "vgproxy"
+    password: "RkyycPS4wgDqCJ"
+    udp: false
+    skip-cert-verify: true
+
+  - name: "TH 曼谷 AIS Fibre"
+    type: socks5
+    server: 198.84.113.27
+    port: 1084
     username: "vgproxy"
     password: "RkyycPS4wgDqCJ"
     udp: false
@@ -36,16 +61,32 @@ proxy-groups:
   - name: "PROXY"
     type: select
     proxies:
-      - "CN-CLOUD-EXIT"
+      - "AUTO"
+      - "JP 大阪 SoftBank"
+      - "KR 首尔 LG Powercomm"
+      - "RU 纳霍德卡 Rostelecom"
+      - "TH 曼谷 AIS Fibre"
       - "DIRECT"
 
   - name: "AUTO"
     type: url-test
     url: "https://www.gstatic.com/generate_204"
-    interval: 180
-    tolerance: 100
+    interval: 300
+    tolerance: 80
     proxies:
-      - "CN-CLOUD-EXIT"
+      - "JP 大阪 SoftBank"
+      - "KR 首尔 LG Powercomm"
+      - "TH 曼谷 AIS Fibre"
+      - "RU 纳霍德卡 Rostelecom"
+
+  - name: "亚洲"
+    type: select
+    proxies:
+      - "AUTO"
+      - "JP 大阪 SoftBank"
+      - "KR 首尔 LG Powercomm"
+      - "TH 曼谷 AIS Fibre"
+      - "DIRECT"
 
 rules:
   - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve

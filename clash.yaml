@@ -1,14 +1,14 @@
 # ===== VPNGate 出口订阅（Clash / Mihomo）=====
-# 生成：2026-12-14
-# 架构：Clash -> socks5(127.0.0.1:1081) -> [ssh -L] -> 国内云 danted:443
-#       -> tun0 -> VPNGate(UDP 节点) -> 目标站
+# 更新：2026-12-14 16:20
 #
-# 使用前置（二选一）：
-#   A) 国内云桥（能出真住宅 IP）：
-#      云上：  systemctl start vgbridge-udp
-#      本机：  cd ~/Desktop/\ 项目/php-node-tunnel && ./start-bridge.sh cn-relay
-#   B) 免费空间中继（出口美国机房，稳定）：
-#      本机：  python3 phptun.py --relay https://lyndon.yzz.me/relay.php --token <TOKEN> --listen 127.0.0.1:8899
+# 当前状态（诚实标注）：
+#   端口 1081 = 国内云出口，**始终可用**，但出口 IP 随云上隧道状态变化：
+#     · VPNGate 隧道连通时 → 出口是 VPNGate 的住宅 IP（俄/韩/泰/日等）
+#     · 隧道未连通时     → 出口回落为云机房 IP 103.236.84.137（西安）
+#   请用 https://ipinfo.io/ip 自行确认当前出口。
+#
+# 前置：本机 launchd 已常驻 SSH 隧道（com.dsh.vgbridge），无需手动启动。
+#   检查：lsof -nP -iTCP:1081 -sTCP:LISTEN
 #
 # 注意：mixed-port 7890 若与本机现有 Clash 冲突，改掉即可
 
@@ -22,7 +22,8 @@ find-process-mode: 'off'
 global-client-fingerprint: chrome
 
 proxies:
-  - name: "VG-CN-BRIDGE"
+  # 主节点：国内云出口（隧道通 = 住宅 IP；不通 = 云机房 IP）
+  - name: "CN-CLOUD-EXIT"
     type: socks5
     server: 127.0.0.1
     port: 1081
@@ -31,28 +32,20 @@ proxies:
     udp: false
     skip-cert-verify: true
 
-  - name: "FREE-HOST-US"
-    type: http
-    server: 127.0.0.1
-    port: 8899
-    skip-cert-verify: true
-
 proxy-groups:
   - name: "PROXY"
     type: select
     proxies:
-      - "VG-CN-BRIDGE"
-      - "FREE-HOST-US"
+      - "CN-CLOUD-EXIT"
       - "DIRECT"
 
   - name: "AUTO"
     type: url-test
     url: "https://www.gstatic.com/generate_204"
-    interval: 300
+    interval: 180
     tolerance: 100
     proxies:
-      - "VG-CN-BRIDGE"
-      - "FREE-HOST-US"
+      - "CN-CLOUD-EXIT"
 
 rules:
   - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve

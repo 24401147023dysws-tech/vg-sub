@@ -1,16 +1,16 @@
 # ===== VPNGate 出口订阅（Clash / Mihomo）=====
-# 生成时间：2026-12-14
-# 架构：本机 Clash -> socks5(127.0.0.1:1081) -> [ssh -L] -> 国内云 danted:443
-#       -> tun0 -> VPNGate(UDP) -> 目标站
+# 生成：2026-12-14
+# 架构：Clash -> socks5(127.0.0.1:1081) -> [ssh -L] -> 国内云 danted:443
+#       -> tun0 -> VPNGate(UDP 节点) -> 目标站
 #
 # 使用前置（二选一）：
-#   A) 国内云桥（能出真住宅 IP，但不稳定）：
-#      cd ~/Desktop/\ 项目/php-node-tunnel && ./start-bridge.sh cn-relay
-#      云上需先 systemctl start vgbridge-udp
+#   A) 国内云桥（能出真住宅 IP）：
+#      云上：  systemctl start vgbridge-udp
+#      本机：  cd ~/Desktop/\ 项目/php-node-tunnel && ./start-bridge.sh cn-relay
 #   B) 免费空间中继（出口美国机房，稳定）：
-#      python3 phptun.py --relay https://lyndon.yzz.me/relay.php --token <TOKEN> --listen 127.0.0.1:8899
+#      本机：  python3 phptun.py --relay https://lyndon.yzz.me/relay.php --token <TOKEN> --listen 127.0.0.1:8899
 #
-# 端口占用：mixed-port 7890，若与本机现有 Clash 冲突请改掉
+# 注意：mixed-port 7890 若与本机现有 Clash 冲突，改掉即可
 
 mixed-port: 7890
 allow-lan: false
@@ -37,16 +37,13 @@ proxies:
     port: 8899
     skip-cert-verify: true
 
-  - name: "DIRECT-OUT"
-    type: direct
-
 proxy-groups:
   - name: "PROXY"
     type: select
     proxies:
       - "VG-CN-BRIDGE"
       - "FREE-HOST-US"
-      - "DIRECT-OUT"
+      - "DIRECT"
 
   - name: "AUTO"
     type: url-test
